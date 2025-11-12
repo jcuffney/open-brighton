@@ -1,0 +1,28 @@
+syntax = "proto3";
+package event;
+
+service EventService {
+  rpc Publish(PublishRequest) returns (PublishResponse);
+  rpc Subscribe(SubscribeRequest) returns (stream Event);
+}
+
+message PublishRequest {
+  Event event = 1;
+}
+
+message PublishResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message SubscribeRequest {
+  string filter = 1;  // Wildcard pattern: "*" for all events, "User.*" for User events, etc.
+}
+
+message Event {
+  string id = 1;
+  string event_type = 2;
+  string payload = 3;  // JSON string for flexibility
+  int64 timestamp = 4;
+}
+

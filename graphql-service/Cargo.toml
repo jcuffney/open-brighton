@@ -1,0 +1,25 @@
+[package]
+name = "graphql-service"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+prost = { workspace = true }
+tonic = { workspace = true }
+async-graphql = "6.0"
+async-graphql-axum = "6.0"
+axum = "0.6"
+tokio-tungstenite = "0.21"
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+futures = "0.3"
+
+[build-dependencies]
+tonic-build = { version = "0.11", features = ["prost"] }
+

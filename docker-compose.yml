@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - open-brighton-network
+
+  event-service:
+    build:
+      context: .
+      dockerfile: ./event-service/Dockerfile
+    ports:
+      - "50051:50051"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - EVENT_SERVICE_ADDR=0.0.0.0:50051
+      - RUST_LOG=info
+    volumes:
+      - .:/workspace
+      - ./event-service:/workspace/event-service
+      - ./proto:/workspace/proto
+      - event-service-target:/workspace/target
+    working_dir: /workspace
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - open-brighton-network
+    command: sh -c "cd event-service && cargo watch -x run"
+
+  graphql-service:
+    build:
+      context: .
+      dockerfile: ./graphql-service/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - EVENT_SERVICE_URL=http://event-service:50051
+      - GRAPHQL_SERVICE_ADDR=0.0.0.0:8000
+      - RUST_LOG=info
+    volumes:
+      - .:/workspace
+      - ./graphql-service:/workspace/graphql-service
+      - ./proto:/workspace/proto
+      - graphql-service-target:/workspace/target
+    working_dir: /workspace
+    depends_on:
+      - event-service
+    networks:
+      - open-brighton-network
+    command: sh -c "cd graphql-service && cargo watch -x run"
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - graphql-service
+    networks:
+      - open-brighton-network
+
+volumes:
+  event-service-target:
+  graphql-service-target:
+
+networks:
+  open-brighton-network:
+    driver: bridge
+
